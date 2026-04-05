@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UFG — Bucket & Extender Returns</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@600;700;800&display=swap');
+
+  :root {
+    --bg: #0a0f1a;
+    --surface: #111827;
+    --surface2: #1a2540;
+    --border: #1e3a6e;
+    --ufg-navy: #1a3a7a;
+    --ufg-green: #3d9142;
+    --ufg-green-light: #52b057;
+    --ufg-blue: #2457a4;
+    --text: #e8edf5;
+    --muted: #6b82a8;
+    --danger: #e05a4a;
+    --warn: #f0a84a;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Mono', monospace; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  body::before {
+    content: ''; position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events: none; z-index: 0; opacity: 0.4;
+  }
+
+  .app { position: relative; z-index: 1; max-width: 700px; margin: 0 auto; padding: 0 0 80px; }
+
+  /* UFG HEADER */
+  .ufg-header {
+    background: var(--ufg-navy); padding: 14px 20px;
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 3px solid var(--ufg-green); margin-bottom: 20px;
+  }
+  .ufg-brand { display: flex; align-items: center; gap: 13px; }
+  .ufg-icon { width: 44px; height: 44px; flex-shrink: 0; }
+  .ufg-wordmark { display: flex; flex-direction: column; line-height: 1; }
+  .ufg-abbr { font-family: 'Syne', sans-serif; font-size: 24px; font-weight: 800; color: #fff; letter-spacing: 2px; }
+  .ufg-name { font-size: 8px; color: rgba(255,255,255,0.55); letter-spacing: 0.15em; text-transform: uppercase; margin-top: 2px; }
+  .ufg-division { font-size: 8px; color: var(--ufg-green-light); letter-spacing: 0.1em; text-transform: uppercase; margin-top: 2px; }
+  .header-stats { display: flex; gap: 18px; text-align: right; }
+  .hstat { display: flex; flex-direction: column; }
+  .hstat-val { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 700; color: #fff; line-height: 1; }
+  .hstat-label { font-size: 8px; color: rgba(255,255,255,0.45); text-transform: uppercase; letter-spacing: 0.06em; margin-top: 3px; }
+
+  .inner { padding: 0 16px; }
+
+  /* SHIFT BANNER */
+  .shift-banner {
+    background: var(--surface); border: 1px solid var(--ufg-navy); border-left: 3px solid var(--ufg-green);
+    border-radius: 10px; padding: 12px 16px; margin-bottom: 14px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  }
+  .shift-left { display: flex; flex-direction: column; gap: 3px; }
+  .shift-label { font-size: 9px; color: var(--ufg-green); text-transform: uppercase; letter-spacing: 0.1em; }
+  .shift-name-row { display: flex; align-items: center; gap: 8px; }
+  .shift-name { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; color: var(--text); }
+  .shift-edit-btn { background: none; border: 1px solid var(--border); color: var(--muted); cursor: pointer; font-size: 10px; font-family: 'DM Mono', monospace; padding: 2px 7px; border-radius: 4px; transition: all 0.15s; }
+  .shift-edit-btn:hover { color: var(--ufg-green); border-color: var(--ufg-green); }
+  .shift-stats { display: flex; gap: 14px; text-align: right; }
+  .shift-stat { display: flex; flex-direction: column; }
+  .shift-stat-val { font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 700; color: var(--ufg-green); }
+  .shift-stat-label { font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+
+  .shift-input-row { display: none; gap: 8px; margin-bottom: 14px; align-items: center; }
+  .shift-input-row.visible { display: flex; }
+  .shift-input-row input { flex: 1; background: var(--surface2); border: 1px solid var(--ufg-green); border-radius: 8px; color: var(--text); font-family: 'DM Mono', monospace; font-size: 13px; padding: 8px 12px; outline: none; }
+  .shift-confirm-btn { background: var(--ufg-green); color: #fff; border: none; border-radius: 8px; font-family: 'Syne', sans-serif; font-size: 12px; font-weight: 700; padding: 8px 14px; cursor: pointer; }
+
+  /* STAFF BAR */
+  .staff-bar { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 16px; margin-bottom: 14px; display: flex; align-items: center; gap: 12px; }
+  .staff-bar label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; white-space: nowrap; }
+  .staff-bar input { flex: 1; background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; color: var(--text); font-family: 'DM Mono', monospace; font-size: 13px; padding: 7px 10px; outline: none; transition: border-color 0.15s; }
+  .staff-bar input:focus { border-color: var(--ufg-green); }
+
+  /* TABS */
+  .tab-row { display: flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; margin-bottom: 16px; }
+  .tab-btn { flex: 1; background: var(--surface); border: none; color: var(--muted); font-family: 'DM Mono', monospace; font-size: 10px; padding: 10px 4px; cursor: pointer; text-transform: uppercase; letter-spacing: 0.06em; transition: all 0.15s; }
+  .tab-btn.active { background: var(--ufg-navy); color: #fff; }
+  .tab-btn:not(:last-child) { border-right: 1px solid var(--border); }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* FORM */
+  .form-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+  .form-title { font-family: 'Syne', sans-serif; font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 14px; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field.full { grid-column: 1 / -1; }
+  label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+
+  input[type=text], input[type=email], input[type=date], input[type=number], textarea {
+    background: var(--surface2); border: 1px solid var(--border); border-radius: 8px;
+    color: var(--text); font-family: 'DM Mono', monospace; font-size: 13px;
+    padding: 9px 11px; outline: none; transition: border-color 0.15s; width: 100%; -webkit-appearance: none;
+  }
+  input:focus, textarea:focus { border-color: var(--ufg-green); }
+  input::placeholder, textarea::placeholder { color: var(--muted); opacity: 0.45; }
+  textarea { resize: vertical; min-height: 60px; line-height: 1.4; }
+
+  /* BUYER LOOKUP */
+  .lookup-wrap { position: relative; }
+  .lookup-wrap input { padding-right: 36px; }
+  .lookup-clear { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: none; border: none; color: var(--muted); cursor: pointer; font-size: 14px; display: none; }
+  .lookup-clear.visible { display: block; }
+
+  .buyer-dropdown {
+    position: absolute; top: calc(100% + 4px); left: 0; right: 0;
+    background: var(--surface); border: 1px solid var(--ufg-green);
+    border-radius: 8px; z-index: 100; max-height: 220px; overflow-y: auto;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+  }
+  .buyer-option {
+    padding: 10px 14px; cursor: pointer; border-bottom: 1px solid var(--border);
+    transition: background 0.1s;
+  }
+  .buyer-option:last-child { border-bottom: none; }
+  .buyer-option:hover, .buyer-option.highlighted { background: var(--surface2); }
+  .buyer-option-name { font-size: 13px; color: var(--text); }
+  .buyer-option-meta { font-size: 10px; color: var(--muted); margin-top: 2px; }
+
+  .buyer-confirmed {
+    background: var(--surface2); border: 1px solid var(--ufg-green);
+    border-radius: 8px; padding: 10px 14px; display: none;
+    justify-content: space-between; align-items: center;
+  }
+  .buyer-confirmed.visible { display: flex; }
+  .buyer-confirmed-info { display: flex; flex-direction: column; gap: 3px; }
+  .buyer-confirmed-name { font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700; color: var(--text); }
+  .buyer-confirmed-meta { font-size: 10px; color: var(--ufg-green); }
+  .buyer-change-btn { background: none; border: 1px solid var(--border); color: var(--muted); cursor: pointer; font-size: 10px; font-family: 'DM Mono', monospace; padding: 3px 8px; border-radius: 4px; transition: all 0.15s; white-space: nowrap; }
+  .buyer-change-btn:hover { border-color: var(--ufg-green); color: var(--ufg-green); }
+
+  .no-email-hint { font-size: 10px; color: var(--warn); margin-top: 3px; display: none; }
+  .no-email-hint.visible { display: block; }
+
+  /* RETURN TYPE */
+  .return-type-row { display: flex; gap: 8px; }
+  .rtype-btn {
+    flex: 1; background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 8px; color: var(--muted); font-family: 'DM Mono', monospace;
+    font-size: 11px; padding: 9px 6px; cursor: pointer; text-align: center;
+    transition: all 0.15s; text-transform: uppercase; letter-spacing: 0.05em;
+  }
+  .rtype-btn.active { background: var(--ufg-navy); border-color: var(--ufg-blue); color: #fff; }
+
+  .counter-row { display: flex; align-items: center; }
+  .counter-row button { background: var(--surface2); border: 1px solid var(--border); color: var(--text); font-size: 13px; min-width: 38px; height: 44px; cursor: pointer; transition: background 0.1s; flex-shrink: 0; display: flex; align-items: center; justify-content: center; padding: 0 6px; font-family: "DM Mono", monospace; }
+  .counter-row button:first-child { border-radius: 8px 0 0 8px; border-right: none; }
+  .counter-row button:last-child { border-radius: 0 8px 8px 0; border-left: none; }
+  .counter-row button:hover { background: var(--border); }
+  .counter-row button:active { background: var(--ufg-green); color: #fff; }
+  .counter-row input { border-radius: 0; text-align: center; flex: 1; border-left: none; border-right: none; font-size: 16px; font-weight: 500; }
+
+  .deposit-row { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; }
+  .deposit-row span:first-child { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+  .deposit-val { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 700; color: var(--ufg-green); }
+
+  .submit-btn { width: 100%; background: var(--ufg-green); color: #fff; border: none; border-radius: 8px; font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; padding: 14px; cursor: pointer; transition: opacity 0.15s, transform 0.1s; }
+  .submit-btn:hover { opacity: 0.88; }
+  .submit-btn:active { transform: scale(0.99); }
+
+  /* FILTER */
+  .filter-bar { display: flex; gap: 8px; margin-bottom: 14px; align-items: center; }
+  .search-wrap { position: relative; flex: 1; }
+  .search-icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 13px; pointer-events: none; }
+  .search-wrap input { padding-left: 30px; font-size: 12px; }
+  .filter-date { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-family: 'DM Mono', monospace; font-size: 11px; padding: 9px 10px; outline: none; cursor: pointer; -webkit-appearance: none; min-width: 130px; }
+  .filter-date:focus { border-color: var(--ufg-green); }
+  .export-btn { background: transparent; border: 1px solid var(--ufg-blue); color: var(--ufg-blue); border-radius: 6px; font-family: 'DM Mono', monospace; font-size: 10px; padding: 6px 12px; cursor: pointer; text-transform: uppercase; letter-spacing: 0.06em; transition: background 0.15s; white-space: nowrap; }
+  .export-btn:hover { background: var(--ufg-blue); color: #fff; }
+
+  /* RECORDS */
+  .records-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .section-title { font-family: 'Syne', sans-serif; font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; }
+
+  .empty-state { text-align: center; padding: 40px 24px; color: var(--muted); font-size: 12px; border: 1px dashed var(--border); border-radius: 12px; }
+
+  .record-item { background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--ufg-blue); border-radius: 10px; padding: 14px; margin-bottom: 10px; animation: slideIn 0.2s ease; }
+  .record-item.courier { border-left-color: var(--warn); }
+  .record-item.bulk { border-left-color: var(--ufg-green); }
+
+  @keyframes slideIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
+
+  .record-top { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: start; }
+  .record-main { display: flex; flex-direction: column; gap: 4px; }
+  .record-shop { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; color: var(--text); }
+  .record-meta { font-size: 10px; color: var(--muted); }
+  .record-items { display: flex; gap: 8px; margin-top: 6px; flex-wrap: wrap; align-items: center; }
+  .item-tag { background: var(--surface2); border: 1px solid var(--border); border-radius: 5px; padding: 3px 8px; font-size: 10px; color: var(--text); }
+  .item-tag span { color: var(--ufg-green); margin-left: 4px; font-weight: 500; }
+  .type-badge { font-size: 9px; padding: 2px 7px; border-radius: 4px; text-transform: uppercase; letter-spacing: 0.05em; }
+  .type-badge.courier { background: rgba(240,168,74,0.15); color: var(--warn); border: 1px solid var(--warn); }
+  .type-badge.bulk { background: rgba(74,158,74,0.15); color: var(--ufg-green); border: 1px solid var(--ufg-green); }
+  .type-badge.unverified { background: rgba(224,90,74,0.15); color: var(--danger); border: 1px solid var(--danger); }
+
+  .record-right { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
+  .record-timestamp { font-size: 9px; color: var(--muted); text-align: right; line-height: 1.5; }
+  .record-staff { font-size: 9px; color: var(--ufg-green); }
+
+  .record-actions { display: flex; gap: 6px; margin-top: 8px; align-items: center; flex-wrap: wrap; }
+  .action-btn { background: transparent; border: 1px solid var(--border); color: var(--muted); border-radius: 5px; font-size: 10px; padding: 4px 9px; cursor: pointer; font-family: 'DM Mono', monospace; transition: all 0.15s; display: inline-block; }
+  .action-btn:hover { border-color: var(--ufg-blue); color: var(--ufg-blue); }
+  .action-btn.danger:hover { border-color: var(--danger); color: var(--danger); }
+  .action-btn.email-btn { color: var(--ufg-blue); border-color: var(--ufg-blue); }
+  .no-email-badge { font-size: 9px; color: var(--warn); border: 1px solid var(--warn); border-radius: 4px; padding: 3px 7px; }
+  .record-notes { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); font-size: 11px; color: var(--muted); line-height: 1.5; font-style: italic; }
+
+  /* SUMMARY */
+  .summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+  .summary-card { background: var(--surface); border: 1px solid var(--border); border-top: 2px solid var(--ufg-navy); border-radius: 10px; padding: 14px; }
+  .summary-date { font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 8px; }
+  .summary-row { display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 4px; }
+  .summary-row span:first-child { color: var(--muted); }
+  .summary-row span:last-child { color: var(--ufg-green); font-weight: 500; }
+  .summary-total { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+  .summary-total span:first-child { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+  .summary-total span:last-child { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; color: var(--ufg-green); }
+
+  /* TOAST */
+  .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px); background: var(--ufg-green); color: #fff; font-family: 'Syne', sans-serif; font-size: 12px; font-weight: 700; padding: 11px 22px; border-radius: 8px; transition: transform 0.3s ease; z-index: 999; white-space: nowrap; }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* Safari iOS fixes */
+  input[type=number] { -webkit-appearance: none; appearance: none; }
+  input[type=date] { -webkit-appearance: none; appearance: none; min-height: 40px; }
+  button { -webkit-appearance: none; cursor: pointer; }
+  * { -webkit-tap-highlight-color: transparent; }
+  input, textarea, button { touch-action: manipulation; }
+
+  @media (max-width: 480px) {
+    .form-grid { grid-template-columns: 1fr; }
+    .field.full { grid-column: 1; }
+    .header-stats { gap: 10px; }
+    .summary-grid { grid-template-columns: 1fr; }
+    .ufg-abbr { font-size: 20px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="ufg-header">
+    <div class="ufg-brand">
+      <svg class="ufg-icon" viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <ellipse cx="22" cy="8" rx="2.4" ry="5" fill="#c8b870" transform="rotate(0 22 22)"/>
+        <ellipse cx="22" cy="8" rx="2.4" ry="5" fill="#b8a860" transform="rotate(45 22 22)"/>
+        <ellipse cx="22" cy="8" rx="2.4" ry="5" fill="#c8b870" transform="rotate(90 22 22)"/>
+        <ellipse cx="22" cy="8" rx="2.4" ry="5" fill="#b8a860" transform="rotate(135 22 22)"/>
+        <ellipse cx="22" cy="8" rx="2.2" ry="4.5" fill="#c0b068" transform="rotate(22.5 22 22)"/>
+        <ellipse cx="22" cy="8" rx="2.2" ry="4.5" fill="#c0b068" transform="rotate(67.5 22 22)"/>
+        <ellipse cx="22" cy="8" rx="2.2" ry="4.5" fill="#c0b068" transform="rotate(112.5 22 22)"/>
+        <ellipse cx="22" cy="8" rx="2.2" ry="4.5" fill="#c0b068" transform="rotate(157.5 22 22)"/>
+        <circle cx="22" cy="22" r="7" fill="#3a2808"/>
+        <circle cx="22" cy="22" r="5" fill="#2a1e06"/>
+        <path d="M10 34 Q7 23 16 19 Q13 30 22 32 Q15 37 10 34Z" fill="#4a9e4a"/>
+        <line x1="21" y1="29" x2="13" y2="35" stroke="#4a9e4a" stroke-width="1.5" stroke-linecap="round"/>
+      </svg>
+      <div class="ufg-wordmark">
+        <span class="ufg-abbr">UFG</span>
+        <span class="ufg-name">United Flower Growers</span>
+        <span class="ufg-division">Bucket &amp; Extender Returns</span>
+      </div>
+    </div>
+    <div class="header-stats">
+      <div class="hstat"><span class="hstat-val" id="statReturns">0</span><span class="hstat-label">Returns</span></div>
+      <div class="hstat"><span class="hstat-val" id="statItems">0</span><span class="hstat-label">Items</span></div>
+    </div>
+  </div>
+
+  <div class="inner">
+
+    <div class="shift-banner">
+      <div class="shift-left">
+        <span class="shift-label">Current Shift</span>
+        <div class="shift-name-row">
+          <span class="shift-name" id="shiftName">Today's Shift</span>
+          <button class="shift-edit-btn" onclick="toggleShiftEdit()">edit</button>
+        </div>
+      </div>
+      <div class="shift-stats">
+        <div class="shift-stat"><span class="shift-stat-val" id="shiftReturns">0</span><span class="shift-stat-label">Returns</span></div>
+        <div class="shift-stat"><span class="shift-stat-val" id="shiftItems">0</span><span class="shift-stat-label">Items</span></div>
+      </div>
+    </div>
+
+    <div class="shift-input-row" id="shiftInputRow">
+      <input type="text" id="shiftInput" placeholder="e.g. Monday Auction AM" />
+      <button class="shift-confirm-btn" onclick="setShift()">Set</button>
+    </div>
+
+    <div class="staff-bar">
+      <label>Staff</label>
+      <input type="text" id="staffName" placeholder="Your name (saved automatically)" oninput="saveStaff()" />
+    </div>
+
+    <div class="tab-row">
+      <button class="tab-btn active" onclick="switchTab('returns')">Returns</button>
+      <button class="tab-btn" onclick="switchTab('summary')">Shift Summary</button>
+    </div>
+
+    <div class="tab-panel active" id="tab-returns">
+      <div class="form-card">
+        <div class="form-title">New Return</div>
+        <div class="form-grid">
+
+          <!-- BUYER LOOKUP -->
+          <div class="field full">
+            <label>Buyer Lookup</label>
+            <div class="lookup-wrap" id="lookupWrap">
+              <input type="text" id="buyerSearch" placeholder="Type buyer number or name..." oninput="searchBuyers()" autocomplete="off" />
+              <button class="lookup-clear" id="lookupClear" onclick="clearBuyer()">✕</button>
+              <div class="buyer-dropdown" id="buyerDropdown" style="display:none"></div>
+            </div>
+            <div class="buyer-confirmed" id="buyerConfirmed">
+              <div class="buyer-confirmed-info">
+                <span class="buyer-confirmed-name" id="confirmedName">—</span>
+                <span class="buyer-confirmed-meta" id="confirmedMeta">—</span>
+              </div>
+              <button class="buyer-change-btn" onclick="clearBuyer()">Change</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Buckets</label>
+            <div class="counter-row">
+              <button onclick="adjust('buckets',-10)">−10</button>
+              <button onclick="adjust('buckets',-1)">−</button>
+              <input type="number" id="buckets" value="0" min="0" />
+              <button onclick="adjust('buckets',1)">+</button>
+              <button onclick="adjust('buckets',10)">+10</button>
+            </div>
+          </div>
+          <div class="field">
+            <label>Extenders</label>
+            <div class="counter-row">
+              <button onclick="adjust('extenders',-10)">−10</button>
+              <button onclick="adjust('extenders',-1)">−</button>
+              <input type="number" id="extenders" value="0" min="0" />
+              <button onclick="adjust('extenders',1)">+</button>
+              <button onclick="adjust('extenders',10)">+10</button>
+            </div>
+          </div>
+
+          <div class="field full">
+            <label>Date</label>
+            <input type="date" id="retDate" />
+          </div>
+
+          <div class="field full">
+            <label>Notes</label>
+            <textarea id="notes" placeholder="Courier company, condition, discrepancies, multiple buyers..."></textarea>
+          </div>
+          <div class="field full">
+            <button class="submit-btn" onclick="addReturn()">✓ Confirm Return &amp; Send Receipt</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="filter-bar">
+        <div class="search-wrap">
+          <span class="search-icon">⌕</span>
+          <input type="text" id="searchInput" placeholder="Search shop, code, staff..." oninput="renderList()" />
+        </div>
+        <input type="date" class="filter-date" id="filterDate" onchange="renderList()" />
+        <button class="export-btn" onclick="exportCSV()">↓ CSV</button>
+      </div>
+
+      <div class="records-header">
+        <span class="section-title" id="recordCount">All Returns</span>
+      </div>
+      <div id="recordsList"></div>
+    </div>
+
+    <div class="tab-panel" id="tab-summary">
+      <div class="records-header"><span class="section-title">By Date</span></div>
+      <div id="summaryGrid"></div>
+    </div>
+
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  // ── DUMMY BUYER DATABASE ──────────────────────────────────────────────
+  const BUYERS = [
+    { code: '100142', name: 'AUCKLAND FLOWERS LTD', email: 'orders@aucklandflowers.co.nz', deposit: 70 },
+    { code: '200384', name: 'BLOOMS ON BROADWAY', email: 'accounts@bloomsonbroadway.co.nz', deposit: 50 },
+    { code: '301927', name: 'CITY FLORIST HAMILTON', email: 'info@cityflorist.co.nz', deposit: 80 },
+    { code: '402831', name: 'COUNTDOWN SUPERMARKETS', email: 'floral@countdown.co.nz', deposit: 120 },
+    { code: '500193', name: 'DAISY CHAIN FLOWERS', email: 'daisychain@xtra.co.nz', deposit: 60 },
+    { code: '601748', name: 'EDEN FLORALS', email: 'eden@edenflowers.co.nz', deposit: 70 },
+    { code: '700256', name: 'FRESHCHOICE CROMWELL', email: 'office@cromwell.co.nz', deposit: 90 },
+    { code: '802341', name: 'GARDEN CITY BLOOMS', email: 'gc.blooms@gmail.com', deposit: 50 },
+    { code: '900187', name: 'HARBOUR FLORIST', email: 'harbourfl@xtra.co.nz', deposit: 60 },
+    { code: '103847', name: 'ISLAND BAY FLOWERS', email: 'islandbay@flowers.nz', deposit: 70 },
+    { code: '204931', name: 'JO\'S FLOWER STUDIO', email: 'jo@flowerstudio.co.nz', deposit: 40 },
+    { code: '305624', name: 'KARORI FLORIST', email: 'karori.florist@gmail.com', deposit: 50 },
+    { code: '406219', name: 'LINGCHUN HE FLOWERS', email: 'lingchun@xtra.co.nz', deposit: 80 },
+    { code: '507384', name: 'MAGNOLIA HOUSE', email: 'hello@magnoliahouse.co.nz', deposit: 60 },
+    { code: '608172', name: 'NEWMARKET BLOOMS', email: 'newmarket@blooms.co.nz', deposit: 90 },
+    { code: '709384', name: 'ORCHID DESIGN STUDIO', email: 'orchid@designstudio.nz', deposit: 70 },
+    { code: '800293', name: 'PAKNSAVE FLORAL', email: 'floral@paknsave.co.nz', deposit: 100 },
+    { code: '901847', name: 'QUEEN ST FLOWERS', email: 'qst@flowers.co.nz', deposit: 50 },
+    { code: '102938', name: 'ROSE GARDEN FLORIST', email: 'rosegarden@xtra.co.nz', deposit: 70 },
+    { code: '203847', name: 'SKP PRODUCE LTD', email: 'skp@produce.co.nz', deposit: 80 },
+    { code: '304719', name: 'THE FLOWER ROOM', email: 'info@theflowerroom.co.nz', deposit: 60 },
+    { code: '405831', name: 'URBAN STEMS NZ', email: 'hello@urbanstems.co.nz', deposit: 90 },
+    { code: '506294', name: 'VICTORIA FLOWERS', email: 'victoria@flowers.nz', deposit: 50 },
+    { code: '607183', name: 'WELLINGTON BLOOMS CO', email: 'wgtn@blooms.co.nz', deposit: 70 },
+    { code: '708394', name: 'XPRESS FLORIST', email: 'xpress@florist.co.nz', deposit: 40 },
+  ];
+
+  const RATE = 10;
+  const INTERNAL_EMAIL = 'returns@ufg.co.nz';
+  let records = [];
+  let currentShift = "Today's Shift";
+  let selectedBuyer = null;
+  let returnType = 'standard';
+
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('retDate').value = today;
+
+  // Safe storage — falls back to memory if localStorage blocked (Safari local files)
+  const _mem = {};
+  function _set(k, v) { try { localStorage.setItem(k, v); } catch(e) {} _mem[k] = v; }
+  function _get(k) { try { const v = localStorage.getItem(k); if (v !== null) return v; } catch(e) {} return _mem[k] || null; }
+
+  function load() {
+    try {
+      const saved = _get('ufg_ber_v2');
+      if (saved) records = JSON.parse(saved);
+      const shift = _get('ufg_ber_shift');
+      if (shift) { currentShift = shift; document.getElementById('shiftName').textContent = shift; }
+      const staff = _get('ufg_ber_staff');
+      if (staff) document.getElementById('staffName').value = staff;
+    } catch(e) { records = []; }
+    renderList(); renderSummary(); updateStats();
+  }
+
+  function save() { _set('ufg_ber_v2', JSON.stringify(records)); }
+  function saveStaff() { _set('ufg_ber_staff', document.getElementById('staffName').value); }
+
+  // ── BUYER LOOKUP ──────────────────────────────────────────────────────
+  function searchBuyers() {
+    const q = document.getElementById('buyerSearch').value.trim().toLowerCase();
+    const dd = document.getElementById('buyerDropdown');
+    document.getElementById('lookupClear').classList.toggle('visible', q.length > 0);
+
+    if (q.length < 1) { dd.style.display = 'none'; return; }
+
+    const matches = BUYERS.filter(b =>
+      b.code.toLowerCase().includes(q) ||
+      b.name.toLowerCase().includes(q)
+    ).slice(0, 8);
+
+    if (matches.length === 0) {
+      dd.style.display = 'block';
+      dd.innerHTML = `<div class="buyer-option"><div class="buyer-option-name" style="color:var(--muted)">No buyer found — record manually</div></div>`;
+      return;
+    }
+
+    dd.style.display = 'block';
+    dd.innerHTML = matches.map(b => `
+      <div class="buyer-option" onclick="selectBuyer('${b.code}')">
+        <div class="buyer-option-name">${b.name}</div>
+        <div class="buyer-option-meta">${b.code} · ${b.email}</div>
+      </div>
+    `).join('');
+  }
+
+  function selectBuyer(code) {
+    const b = BUYERS.find(x => x.code === code);
+    if (!b) return;
+    selectedBuyer = b;
+
+    document.getElementById('buyerSearch').style.display = 'none';
+    document.getElementById('buyerDropdown').style.display = 'none';
+    document.getElementById('lookupClear').classList.remove('visible');
+
+    const conf = document.getElementById('buyerConfirmed');
+    conf.classList.add('visible');
+    document.getElementById('confirmedName').textContent = b.name;
+    document.getElementById('confirmedMeta').textContent = `#${b.code} · ${b.email} · Deposit: $${b.deposit}`;
+  }
+
+  function clearBuyer() {
+    selectedBuyer = null;
+    document.getElementById('buyerSearch').style.display = '';
+    document.getElementById('buyerSearch').value = '';
+    document.getElementById('buyerDropdown').style.display = 'none';
+    document.getElementById('buyerConfirmed').classList.remove('visible');
+    document.getElementById('lookupClear').classList.remove('visible');
+  }
+
+  function setType(type, btn) {
+    returnType = type;
+    document.querySelectorAll('.rtype-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+
+  // ── SHIFT ─────────────────────────────────────────────────────────────
+  function toggleShiftEdit() {
+    const row = document.getElementById('shiftInputRow');
+    row.classList.toggle('visible');
+    if (row.classList.contains('visible')) {
+      document.getElementById('shiftInput').value = currentShift;
+      document.getElementById('shiftInput').focus();
+    }
+  }
+
+  function setShift() {
+    const val = document.getElementById('shiftInput').value.trim();
+    if (val) { currentShift = val; document.getElementById('shiftName').textContent = val; _set('ufg_ber_shift', val); }
+    document.getElementById('shiftInputRow').classList.remove('visible');
+    updateStats();
+  }
+
+  function switchTab(tab) {
+    document.querySelectorAll('.tab-btn').forEach((b,i) => b.classList.toggle('active', ['returns','summary'][i] === tab));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.getElementById('tab-' + tab).classList.add('active');
+    if (tab === 'summary') renderSummary();
+  }
+
+  function adjust(field, delta) {
+    const el = document.getElementById(field);
+    el.value = Math.max(0, (parseInt(el.value) || 0) + delta);
+  }
+
+  // ── ADD RETURN ────────────────────────────────────────────────────────
+  function addReturn() {
+    const buckets = parseInt(document.getElementById('buckets').value) || 0;
+    const extenders = parseInt(document.getElementById('extenders').value) || 0;
+    const date = document.getElementById('retDate').value || today;
+    const notes = document.getElementById('notes').value.trim();
+    const staff = document.getElementById('staffName').value.trim() || 'Staff';
+
+    if (buckets + extenders === 0) { showToast('Add at least one item'); return; }
+
+    const buyerVerified = !!selectedBuyer;
+    const buyerCode = selectedBuyer ? selectedBuyer.code : 'UNVERIFIED';
+    const buyerName = selectedBuyer ? selectedBuyer.name : 'Unknown Buyer';
+    const buyerEmail = selectedBuyer ? selectedBuyer.email : '';
+    const deposit = selectedBuyer ? selectedBuyer.deposit : 0;
+
+    if (!buyerVerified && returnType !== 'bulk') {
+      if (!confirm('No buyer selected — record as unverified?')) return;
+    }
+
+    const timestamp = new Date().toLocaleString('en-NZ', {
+      day: '2-digit', month: '2-digit', year: 'numeric',
+      hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true
+    });
+
+    const rec = {
+      id: Date.now(), code: buyerCode, shop: buyerName, email: buyerEmail,
+      buckets, extenders, date, timestamp, notes, staff,
+      shift: currentShift, type: returnType,
+      verified: buyerVerified, deposit,
+      total: (buckets + extenders) * RATE
+    };
+
+    records.unshift(rec);
+    save(); renderList(); renderSummary(); updateStats();
+
+    if (buyerEmail) { sendReceipt(rec); }
+    else { showToast(buyerVerified ? 'Return recorded — no email on file' : 'Return recorded — unverified buyer'); }
+
+    // Reset
+    clearBuyer();
+    document.getElementById('buckets').value = 0;
+    document.getElementById('extenders').value = 0;
+    document.getElementById('retDate').value = today;
+    document.getElementById('notes').value = '';
+    returnType = 'standard';
+    document.querySelectorAll('.rtype-btn').forEach((b,i) => b.classList.toggle('active', i === 0));
+  }
+
+  // ── EMAIL RECEIPT ─────────────────────────────────────────────────────
+  function sendReceipt(rec) {
+    const subject = encodeURIComponent(`UFG Return Receipt — ${rec.shop} | ${rec.timestamp}`);
+    const body = encodeURIComponent(
+`UNITED FLOWER GROWERS
+Bucket & Extender Return Receipt
+==================================
+
+Date & Time  : ${rec.timestamp}
+Shift        : ${rec.shift}
+Processed by : ${rec.staff}
+
+Buyer        : ${rec.shop}
+Buyer No.    : ${rec.code}
+Return Type  : ${rec.type.toUpperCase()}
+
+ITEMS RETURNED
+--------------
+Buckets      : ${rec.buckets}
+Extenders    : ${rec.extenders}
+Total Items  : ${rec.buckets + rec.extenders}
+${rec.notes ? '\nNotes: ' + rec.notes : ''}
+
+----------------------------------
+Automated receipt — UFG Returns System
+United Flower Growers | ufg.co.nz`
+    );
+    window.location.href = `mailto:${rec.email}?cc=${INTERNAL_EMAIL}&subject=${subject}&body=${body}`;
+    showToast('Receipt ready to send ✓');
+  }
+
+  function resendReceipt(id) {
+    const rec = records.find(r => r.id === id);
+    if (rec && rec.email) sendReceipt(rec);
+    else showToast('No email on record');
+  }
+
+  function deleteRecord(id) {
+    if (!confirm('Remove this return?')) return;
+    records = records.filter(r => r.id !== id);
+    save(); renderList(); renderSummary(); updateStats();
+  }
+
+  // ── STATS ─────────────────────────────────────────────────────────────
+  function updateStats() {
+    document.getElementById('statReturns').textContent = records.length;
+    document.getElementById('statItems').textContent = records.reduce((s,r) => s + r.buckets + r.extenders, 0);
+    const sr = records.filter(r => r.shift === currentShift);
+    document.getElementById('shiftReturns').textContent = sr.length;
+    document.getElementById('shiftItems').textContent = sr.reduce((s,r) => s + r.buckets + r.extenders, 0);
+  }
+
+  // ── RENDER LIST ───────────────────────────────────────────────────────
+  function renderList() {
+    const list = document.getElementById('recordsList');
+    const search = document.getElementById('searchInput').value.toLowerCase().trim();
+    const dateFilter = document.getElementById('filterDate').value;
+
+    let filtered = records.filter(r => {
+      const ms = !search || r.shop.toLowerCase().includes(search) || r.code.toLowerCase().includes(search)
+        || (r.email && r.email.toLowerCase().includes(search)) || (r.staff && r.staff.toLowerCase().includes(search));
+      return ms && (!dateFilter || r.date === dateFilter);
+    });
+
+    document.getElementById('recordCount').textContent =
+      filtered.length === records.length ? `All Returns (${records.length})` : `Filtered: ${filtered.length} of ${records.length}`;
+
+    if (filtered.length === 0) {
+      list.innerHTML = records.length === 0
+        ? '<div class="empty-state">No returns recorded yet.<br>Use the form above to get started.</div>'
+        : '<div class="empty-state">No results match your search.</div>';
+      return;
+    }
+
+    list.innerHTML = filtered.map(r => `
+      <div class="record-item ${r.type || ''}">
+        <div class="record-top">
+          <div class="record-main">
+            <div class="record-shop">${esc(r.shop)}</div>
+            <div class="record-meta">#${esc(r.code)}${r.email ? ' · ' + esc(r.email) : ''}</div>
+            <div class="record-items">
+              ${r.buckets > 0 ? `<div class="item-tag">Buckets<span>${r.buckets}</span></div>` : ''}
+              ${r.extenders > 0 ? `<div class="item-tag">Extenders<span>${r.extenders}</span></div>` : ''}
+              ${r.type && r.type !== 'standard' ? `<span class="type-badge ${r.type}">${r.type}</span>` : ''}
+              ${!r.verified ? `<span class="type-badge unverified">Unverified</span>` : ''}
+            </div>
+          </div>
+          <div class="record-right">
+            <div class="record-timestamp">${r.timestamp || formatDate(r.date)}</div>
+            <div class="record-staff">${esc(r.staff || '')}</div>
+          </div>
+        </div>
+        <div class="record-actions">
+          ${r.email ? `<button class="action-btn email-btn" onclick="resendReceipt(${r.id})">↗ Resend Receipt</button>`
+                    : `<span class="no-email-badge">⚠ No email</span>`}
+          <button class="action-btn danger" onclick="deleteRecord(${r.id})">remove</button>
+        </div>
+        ${r.notes ? `<div class="record-notes">${esc(r.notes)}</div>` : ''}
+      </div>
+    `).join('');
+  }
+
+  // ── SUMMARY ───────────────────────────────────────────────────────────
+  function renderSummary() {
+    const grid = document.getElementById('summaryGrid');
+    if (records.length === 0) { grid.innerHTML = '<div class="empty-state">No data yet.</div>'; return; }
+    const byDate = {};
+    records.forEach(r => {
+      if (!byDate[r.date]) byDate[r.date] = { returns: 0, buckets: 0, extenders: 0, unverified: 0 };
+      byDate[r.date].returns++;
+      byDate[r.date].buckets += r.buckets;
+      byDate[r.date].extenders += r.extenders;
+      if (!r.verified) byDate[r.date].unverified++;
+    });
+    const sorted = Object.entries(byDate).sort((a,b) => b[0].localeCompare(a[0]));
+    grid.innerHTML = `<div class="summary-grid">` + sorted.map(([date, d]) => `
+      <div class="summary-card">
+        <div class="summary-date">${formatDate(date)}</div>
+        <div class="summary-row"><span>Returns</span><span>${d.returns}</span></div>
+        <div class="summary-row"><span>Buckets</span><span>${d.buckets}</span></div>
+        <div class="summary-row"><span>Extenders</span><span>${d.extenders}</span></div>
+        ${d.unverified > 0 ? `<div class="summary-row"><span style="color:var(--danger)">Unverified</span><span style="color:var(--danger)">${d.unverified}</span></div>` : ''}
+        <div class="summary-total"><span>Total Items</span><span>${d.buckets + d.extenders}</span></div>
+      </div>
+    `).join('') + `</div>`;
+  }
+
+  // ── EXPORT ────────────────────────────────────────────────────────────
+  function exportCSV() {
+    if (records.length === 0) { showToast('No records to export'); return; }
+    const rows = [['Timestamp','Date','Shift','Staff','Buyer Code','Buyer Name','Email','Return Type','Verified','Buckets','Extenders','Total Items','Deposit ($)','Notes']];
+    records.forEach(r => rows.push([r.timestamp||'', r.date, r.shift||'', r.staff||'', r.code, r.shop, r.email||'',
+      r.type||'standard', r.verified ? 'Yes' : 'No', r.buckets, r.extenders, r.buckets+r.extenders, r.deposit||'', r.notes||'']));
+    const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
+    const blob = new Blob([csv], {type:'text/csv'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `UFG-returns-${today}.csv`;
+    a.click();
+    showToast('CSV exported ✓');
+  }
+
+  function formatDate(d) {
+    if (!d) return '';
+    const [y,m,day] = d.split('-');
+    return `${day}/${m}/${y}`;
+  }
+
+  function esc(s) {
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2500);
+  }
+
+  // Close dropdown on outside click
+  document.addEventListener('click', e => {
+    if (!document.getElementById('lookupWrap').contains(e.target)) {
+      document.getElementById('buyerDropdown').style.display = 'none';
+    }
+  });
+
+  load();
+</script>
+</body>
+</html>
